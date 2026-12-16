@@ -8,7 +8,7 @@
     utils = ctx; dom = ctx;
   } else { utils = root; dom = root; }
 
-  const tests = [
+const tests = [
     ["parseUkrDate: стандартна дата", () => utils.parseUkrDate("25.02.2022 ракета") === "2022-02-25"],
     ["parseUkrDate: виправлення одруківки 22023", () => utils.parseUkrDate("08.11.22023 влучання") === "2023-11-08"],
     ["parseUkrDate: виправлення одруківки 026", () => utils.parseUkrDate("03.10.026 пожежа") === "2026-10-03"],
@@ -18,9 +18,17 @@
     }],
     ["normalizePortAndRegion: Дунай", () => dom.normalizePortAndRegion("причал №14 ДП «Ізмаїльський МТП»").region === "Дунай"],
     ["detectAttackType: Каховська ГЕС", () => dom.detectAttackType("підриву Каховської ГЕС", false) === "Підрив Каховської ГЕС"],
-    ["parseCasualties: загиблі та поранені", () => {
+    ["parseCasualties: 1-н загинув та 2-а поранено", () => {
       const c = dom.parseCasualties("1-н член екіпажу загинув 2-а члени зазнали поранень", "");
-      return c.killed === 1 && c.injured === 2;
+      return c.killed === 1 && c.injured === 2 && c.missing === 0;
+    }],
+    ["parseCasualties: ПРК-02 та 10 поранених", () => {
+      const c = dom.parseCasualties("«ПРК-02» зняв з аварійного судна 10 поранених осіб", "");
+      return c.killed === 0 && c.injured === 10;
+    }],
+    ["parseCasualties: числівники словами та безвісти", () => {
+      const c = dom.parseCasualties("загинуло два члени екіпажу; 1-н – зниклий безвісти", "");
+      return c.killed === 2 && c.missing === 1;
     }],
   ];
 
