@@ -1,0 +1,6 @@
+
+.fc { --fc-border-color:var(--border); --fc-button-bg-color:var(--navy); --fc-button-border-color:var(--navy); --fc-today-bg-color:#f0f9ff; font-size:.82rem; }
+.fc .fc-col-header-cell { background:#e8eef6 !important; color:#0f2744 !important; border-bottom:2px solid #0f2744 !important; }
+.fc .fc-col-header-cell-cushion { font-weight:800; color:#0f2744 !important; text-decoration:none; padding:7px 4px; font-size:.75rem; text-transform:uppercase; }
+.cal-side-item { border:1px solid var(--border); border-radius:6px; padding:8px 10px; margin-bottom:7px; background:#fff; cursor:pointer; }
+.cal-side-item:hover { background:#f8fafc; border-color:#94a3b8; }

@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="uk"><head><meta charset="UTF-8"><title>Тести</title></head><body>
+<h3>Автотести чистої логіки</h3><pre id="out"></pre>
+<script src="../js/core/utils.js"></script><script src="../js/core/domain.js"></script><script src="pure-logic.test.js"></script>
+<script>const r=PureLogicTests.runAll();document.getElementById("out").textContent=r.details.map(d=>(d.ok?"✓ ":"✗ ")+d.msg).join("\n")+`\n\nПройдено: ${r.passed}/${r.total}`;</script>
+</body></html>
