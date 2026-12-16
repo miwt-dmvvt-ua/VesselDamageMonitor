@@ -70,6 +70,7 @@ async function loadAllData(force = false) {
   hideStatusBanner();
   try {
     let payload = !force ? await CacheDB.get("dataset").catch(() => null) : null;
+    const cachedQa = await CacheDB.get("qaSnapshot").catch(() => null);
     const seed = window.SEED_DATA || { incidents: [], sheetMeta: {}, sheetSnapshots: {} };
 
     if (state.mode === "supabase" && state.client) {
@@ -81,11 +82,23 @@ async function loadAllData(force = false) {
           .order("seq", { ascending: true });
         if (error) throw error;
 
+        let remoteQa = null;
+        try {
+          const { data: metaRow } = await state.client
+            .from("app_meta")
+            .select("value")
+            .eq("key", "qa_snapshot")
+            .maybeSingle();
+          if (metaRow && metaRow.value) remoteQa = metaRow.value;
+        } catch {}
+
+        const qaSource = remoteQa || cachedQa || { sheetMeta: seed.sheetMeta || {}, sheetSnapshots: seed.sheetSnapshots || {} };
+
         if (data && data.length > 0) {
           payload = {
             incidents: data.map(fromDbRow),
-            sheetMeta: seed.sheetMeta || {},
-            sheetSnapshots: seed.sheetSnapshots || {},
+            sheetMeta: qaSource.sheetMeta || {},
+            sheetSnapshots: qaSource.sheetSnapshots || {},
           };
           const { data: logs } = await state.client
             .from("audit_log")
@@ -102,13 +115,14 @@ async function loadAllData(force = false) {
             }));
           }
         } else {
-          // Таблиця в Supabase порожня — автоматично наповнюємо з локальних/еталонних даних
           const initial = payload?.incidents?.length ? payload : seed;
           if (initial.incidents && initial.incidents.length > 0) {
             showLoading(`Первинне підключення записів до Supabase (${initial.incidents.length})…`);
             state.incidents = initial.incidents.map(enrichIncident);
-            await syncRowsToSupabase({ replaceAll: true, throwOnError: true });
-            payload = initial;
+            state.sheetMeta = qaSource.sheetMeta || {};
+            state.sheetSnapshots = qaSource.sheetSnapshots || {};
+            await syncRowsToSupabase({ replaceAll: true, saveQa: true, throwOnError: true });
+            payload = { ...initial, sheetMeta: state.sheetMeta, sheetSnapshots: state.sheetSnapshots };
             logAudit("Ініціалізація", "ALL", `Автоматично завантажено ${initial.incidents.length} записів у Supabase`);
             showToast(`Усі записи (${initial.incidents.length}) автоматично завантажено в Supabase`);
           }
@@ -116,13 +130,16 @@ async function loadAllData(force = false) {
       } catch (e) {
         console.warn("Помилка Supabase, перехід на кеш:", e);
         showStatusBanner(
-          `<span><i class="bi bi-wifi-off me-2"></i>Немає зв'язку з Supabase (${esc(e.message || "помилка запиту")}). Працює локальний кеш IndexedDB. Перевірте <code>sql/schema.sql</code> або Налаштування.</span>`,
+          `<span><i class="bi bi-wifi-off me-2"></i>Немає зв'язку з Supabase (${esc(e.message || "помилка запиту")}). Працює локальний кеш IndexedDB.</span>`,
           "warning"
         );
       }
     }
 
-    if (!payload?.incidents?.length) payload = seed;
+    if (!payload?.incidents?.length) {
+      const qaSource = cachedQa || { sheetMeta: seed.sheetMeta || {}, sheetSnapshots: seed.sheetSnapshots || {} };
+      payload = { ...seed, sheetMeta: qaSource.sheetMeta || {}, sheetSnapshots: qaSource.sheetSnapshots || {} };
+    }
     if (!state.auditLog.length) state.auditLog = (await CacheDB.get("auditLog").catch(() => [])) || [];
 
     applyDatasetToState(payload);
@@ -147,7 +164,7 @@ function applyDatasetToState(payload) {
 
 async function syncRowsToSupabase(opts = {}) {
   if (state.mode !== "supabase" || !state.client) return;
-  const { changed = [], deletedIds = [], replaceAll = false, throwOnError = false } = opts;
+  const { changed = [], deletedIds = [], replaceAll = false, saveQa = false, throwOnError = false } = opts;
   try {
     if (replaceAll) {
       const { data: existing, error: selErr } = await state.client.from("vessel_incidents").select("id");
@@ -178,6 +195,16 @@ async function syncRowsToSupabase(opts = {}) {
         }
       }
     }
+
+    if (saveQa) {
+      try {
+        await state.client.from("app_meta").upsert({
+          key: "qa_snapshot",
+          value: { sheetMeta: state.sheetMeta, sheetSnapshots: state.sheetSnapshots },
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "key" });
+      } catch {}
+    }
   } catch (e) {
     if (throwOnError) throw e;
     showToast("Збережено локально, але помилка синхронізації Supabase: " + (e.message || e), "warning");
@@ -192,6 +219,9 @@ async function persistCurrentDataset(syncOpts = {}) {
     sheetSnapshots: state.sheetSnapshots,
   };
   await CacheDB.set("dataset", payload);
+  if (syncOpts.saveQa) {
+    await CacheDB.set("qaSnapshot", { sheetMeta: state.sheetMeta, sheetSnapshots: state.sheetSnapshots }).catch(() => {});
+  }
   await syncRowsToSupabase(syncOpts);
   applyDatasetToState(payload);
   state.lastSync = new Date();
@@ -204,7 +234,7 @@ async function pushAllToSupabase() {
   if (!state.incidents.length) return showToast("Немає записів для вивантаження", "warning");
   showLoading("Вивантаження бази в Supabase…");
   try {
-    await syncRowsToSupabase({ replaceAll: true, throwOnError: true });
+    await syncRowsToSupabase({ replaceAll: true, saveQa: true, throwOnError: true });
     hideStatusBanner();
     logAudit("Синхронізація", "ALL", `Вивантажено ${state.incidents.length} записів у Supabase`);
     showToast(`Успішно вивантажено ${state.incidents.length} записів у Supabase`);
@@ -218,8 +248,9 @@ async function pushAllToSupabase() {
 async function resetToSeedData() {
   const seed = window.SEED_DATA || { incidents: [], sheetMeta: {}, sheetSnapshots: {} };
   await CacheDB.set("dataset", seed);
+  await CacheDB.set("qaSnapshot", { sheetMeta: seed.sheetMeta || {}, sheetSnapshots: seed.sheetSnapshots || {} }).catch(() => {});
   applyDatasetToState(seed);
-  if (state.mode === "supabase" && state.client) await syncRowsToSupabase({ replaceAll: true });
+  if (state.mode === "supabase" && state.client) await syncRowsToSupabase({ replaceAll: true, saveQa: true });
   logAudit("Скидання", "ALL", "Відновлено еталонні дані");
   applyAllDataToUi();
   showToast("Відновлено з еталонного зрізу");
