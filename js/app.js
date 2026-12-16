@@ -84,6 +84,9 @@ function bindGlobalEvents() {
   document.getElementById("incModalSaveBtn")?.addEventListener("click", saveIncidentFromModal);
   document.getElementById("incModalDeleteBtn")?.addEventListener("click", deleteIncidentFromModal);
   document.getElementById("btnSaveSettings")?.addEventListener("click", saveSettingsFromModal);
+  document.getElementById("btnResetConnDefaults")?.addEventListener("click", resetDefaultConnection);
+  document.getElementById("btnTestSupabase")?.addEventListener("click", testSupabaseConnection);
+  document.getElementById("btnPushToSupabase")?.addEventListener("click", pushAllToSupabase);
   document.getElementById("btnExportJson")?.addEventListener("click", exportBackupJson);
   document.getElementById("jsonBackupInput")?.addEventListener("change", (e) => importBackupJson(e.target.files[0]));
   document.getElementById("btnResetSeed")?.addEventListener("click", async () => { if (await confirmDialog("Скидання", "Повернути еталонні дані?")) await resetToSeedData(); });

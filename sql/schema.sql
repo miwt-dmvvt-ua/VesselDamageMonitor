@@ -29,7 +29,6 @@ create table if not exists public.audit_log (
 alter table public.vessel_incidents enable row level security;
 alter table public.audit_log enable row level security;
 
--- Публічний доступ для роботи з Publishable Key (за потреби обмежте роллю authenticated)
 drop policy if exists "Allow read/write vessel_incidents" on public.vessel_incidents;
 create policy "Allow read/write vessel_incidents"
   on public.vessel_incidents for all to anon, authenticated

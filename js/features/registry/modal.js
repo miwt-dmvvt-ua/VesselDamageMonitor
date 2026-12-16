@@ -16,8 +16,10 @@ function openIncidentModal(id = null) {
   document.getElementById("incModalDeleteBtn").classList.toggle("d-none", !inc);
   bootstrap.Modal.getOrCreateInstance(document.getElementById("incidentModal")).show();
 }
+
 async function saveIncidentFromModal() {
-  const id = document.getElementById("incId").value.trim(), v = document.getElementById("incVesselRaw").value.trim();
+  const id = document.getElementById("incId").value.trim();
+  const v = document.getElementById("incVesselRaw").value.trim();
   if (!v) return showToast("Вкажіть дані судна", "danger");
   const p = {
     id: id || uid(), sheet: "Загальна", seq: parseInt(document.getElementById("incSeq").value, 10) || 1,
@@ -27,13 +29,25 @@ async function saveIncidentFromModal() {
     damageRaw: document.getElementById("incDamageRaw").value.trim(), casualtiesRaw: document.getElementById("incCasualtiesRaw").value.trim(),
     measuresRaw: document.getElementById("incMeasuresRaw").value.trim(), statusRaw: document.getElementById("incStatusRaw").value.trim(),
   };
-  if (id) { const i = state.incidents.findIndex(x => x.id === id); if (i >= 0) state.incidents[i] = { ...state.incidents[i], ...p }; logAudit("Редагування", p.id, v.slice(0,70)); }
-  else { state.incidents.push(p); logAudit("Додавання", p.id, v.slice(0,70)); }
-  bootstrap.Modal.getInstance(document.getElementById("incidentModal")).hide(); await persistCurrentDataset(); showToast("Збережено");
+  if (id) {
+    const i = state.incidents.findIndex(x => x.id === id);
+    if (i >= 0) state.incidents[i] = { ...state.incidents[i], ...p };
+    logAudit("Редагування", p.id, v.slice(0, 70));
+  } else {
+    state.incidents.push(p);
+    logAudit("Додавання", p.id, v.slice(0, 70));
+  }
+  bootstrap.Modal.getInstance(document.getElementById("incidentModal")).hide();
+  await persistCurrentDataset({ changed: [p] });
+  showToast("Збережено");
 }
+
 async function deleteIncidentFromModal() {
   const id = document.getElementById("incId").value.trim();
   if (!id || !(await confirmDialog("Видалення", "Видалити цей запис?"))) return;
-  state.incidents = state.incidents.filter(x => x.id !== id); logAudit("Видалення", id, "Видалено");
-  bootstrap.Modal.getInstance(document.getElementById("incidentModal")).hide(); await persistCurrentDataset(); showToast("Видалено", "warning");
+  state.incidents = state.incidents.filter(x => x.id !== id);
+  logAudit("Видалення", id, "Видалено");
+  bootstrap.Modal.getInstance(document.getElementById("incidentModal")).hide();
+  await persistCurrentDataset({ deletedIds: [id] });
+  showToast("Видалено", "warning");
 }

@@ -7,6 +7,6 @@ async function importBackupJson(file) {
   try {
     const d = JSON.parse(await file.text()); if (!Array.isArray(d.incidents)) throw new Error("Невірний формат");
     state.incidents = d.incidents.map(enrichIncident); if (d.sheetMeta) state.sheetMeta = d.sheetMeta;
-    logAudit("Відновлення JSON", file.name, `${state.incidents.length} записів`); await persistCurrentDataset(); showToast("Відновлено з JSON");
+    logAudit("Відновлення JSON", file.name, `${state.incidents.length} записів`); await persistCurrentDataset({ replaceAll: true }); showToast("Відновлено з JSON");
   } catch (e) { showToast("Помилка JSON: " + e.message, "danger"); }
 }

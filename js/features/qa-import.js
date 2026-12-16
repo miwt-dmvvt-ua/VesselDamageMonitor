@@ -44,6 +44,6 @@ async function handleXlsxUpload(file) {
       if (ws.name === "Загальна" || !primary.length) primary = recs;
     });
     state.incidents = primary.map(enrichIncident); state.sheetMeta = metaMap; state.sheetSnapshots = snapMap;
-    logAudit("Імпорт XLSX", file.name, `${primary.length} записів`); await persistCurrentDataset(); showToast(`Імпортовано ${primary.length} записів`);
+    logAudit("Імпорт XLSX", file.name, `${primary.length} записів`); await persistCurrentDataset({ replaceAll: true }); showToast(`Імпортовано ${primary.length} записів`);
   } catch (e) { showToast("Помилка XLSX: " + e.message, "danger"); } finally { hideLoading(); }
 }

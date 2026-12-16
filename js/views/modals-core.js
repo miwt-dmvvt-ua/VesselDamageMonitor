@@ -28,13 +28,19 @@ Views.addModal(`
 </div></div></div>
 
 <div class="modal fade" id="settingsModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
-  <div class="modal-header"><h5 class="modal-title">Налаштування та Резервне копіювання</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-header"><h5 class="modal-title">Налаштування підключення та Резервна копія</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
   <div class="modal-body">
-    <div class="mb-2"><label class="form-label small">ПІБ оператора (для журналу)</label><input type="text" id="cfgOperator" class="form-control form-control-sm" /></div>
-    <div class="mb-2"><label class="form-label small">Режим зберігання</label><select id="cfgMode" class="form-select form-select-sm"><option value="local">Локально (IndexedDB + Seed)</option><option value="supabase">Хмарна БД Supabase</option></select></div>
-    <div class="mb-2"><label class="form-label small">Supabase URL</label><input type="url" id="cfgUrl" class="form-control form-control-sm" /></div>
-    <div class="mb-3"><label class="form-label small">Supabase Publishable Key</label><input type="password" id="cfgKey" class="form-control form-control-sm" /></div>
+    <div class="mb-2"><label class="form-label small">ПІБ оператора (для журналу змін)</label><input type="text" id="cfgOperator" class="form-control form-control-sm" placeholder="Напр.: Іваненко О.І." /></div>
+    <div class="mb-2"><label class="form-label small">Режим зберігання</label><select id="cfgMode" class="form-select form-select-sm"><option value="supabase">Хмарна БД Supabase (з офлайн-кешем)</option><option value="local">Лише локально (IndexedDB + Seed)</option></select></div>
+    <div class="mb-2"><label class="form-label small">Supabase URL</label><input type="url" id="cfgUrl" class="form-control form-control-sm font-monospace" /></div>
+    <div class="mb-2"><label class="form-label small">Supabase Publishable Key</label><input type="text" id="cfgKey" class="form-control form-control-sm font-monospace" /></div>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <button type="button" class="btn btn-sm btn-outline-info" id="btnTestSupabase"><i class="bi bi-plug me-1"></i>Перевірити з'єднання</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="btnResetConnDefaults">Вшиті за замовчуванням</button>
+      <button type="button" class="btn btn-sm btn-outline-success" id="btnPushToSupabase">Вивантажити базу в Supabase</button>
+    </div>
     <hr />
+    <div class="small fw-semibold text-muted mb-2">Резервна копія та відновлення</div>
     <div class="d-flex flex-wrap gap-2">
       <button type="button" class="btn btn-sm btn-outline-primary" id="btnExportJson">Скачати JSON</button>
       <label class="btn btn-sm btn-outline-secondary mb-0">Відновити JSON<input type="file" id="jsonBackupInput" accept=".json" class="d-none" /></label>
