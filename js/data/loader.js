@@ -102,19 +102,21 @@ async function loadAllData(force = false) {
             }));
           }
         } else {
-          // Таблиця в Supabase порожня — показуємо локальні/еталонні дані і пропонуємо вивантажити в хмару
-          if (!payload?.incidents?.length) payload = seed;
-          showStatusBanner(
-            `<span><i class="bi bi-cloud-upload me-2"></i>Підключено до Supabase, але таблиця <code>vessel_incidents</code> порожня. Показано локальні дані (${payload.incidents.length} записів).</span>
-             <button type="button" class="btn btn-sm btn-primary" id="btnBannerSeedPush">Вивантажити базу в Supabase</button>`,
-            "info"
-          );
-          setTimeout(() => document.getElementById("btnBannerSeedPush")?.addEventListener("click", pushAllToSupabase), 0);
+          // Таблиця в Supabase порожня — автоматично наповнюємо з локальних/еталонних даних
+          const initial = payload?.incidents?.length ? payload : seed;
+          if (initial.incidents && initial.incidents.length > 0) {
+            showLoading(`Первинне підключення записів до Supabase (${initial.incidents.length})…`);
+            state.incidents = initial.incidents.map(enrichIncident);
+            await syncRowsToSupabase({ replaceAll: true, throwOnError: true });
+            payload = initial;
+            logAudit("Ініціалізація", "ALL", `Автоматично завантажено ${initial.incidents.length} записів у Supabase`);
+            showToast(`Усі записи (${initial.incidents.length}) автоматично завантажено в Supabase`);
+          }
         }
       } catch (e) {
         console.warn("Помилка Supabase, перехід на кеш:", e);
         showStatusBanner(
-          `<span><i class="bi bi-wifi-off me-2"></i>Немає зв'язку з Supabase (${esc(e.message || "помилка запиту")}). Працює офлайн-кеш. Перевірте <code>sql/schema.sql</code> або налаштування.</span>`,
+          `<span><i class="bi bi-wifi-off me-2"></i>Немає зв'язку з Supabase (${esc(e.message || "помилка запиту")}). Працює локальний кеш IndexedDB. Перевірте <code>sql/schema.sql</code> або Налаштування.</span>`,
           "warning"
         );
       }
@@ -145,10 +147,11 @@ function applyDatasetToState(payload) {
 
 async function syncRowsToSupabase(opts = {}) {
   if (state.mode !== "supabase" || !state.client) return;
-  const { changed = [], deletedIds = [], replaceAll = false } = opts;
+  const { changed = [], deletedIds = [], replaceAll = false, throwOnError = false } = opts;
   try {
     if (replaceAll) {
-      const { data: existing } = await state.client.from("vessel_incidents").select("id");
+      const { data: existing, error: selErr } = await state.client.from("vessel_incidents").select("id");
+      if (selErr) throw selErr;
       const keep = new Set(state.incidents.map((x) => x.id));
       const toDel = (existing || []).map((x) => x.id).filter((id) => !keep.has(id));
       for (let i = 0; i < toDel.length; i += 100) {
@@ -176,6 +179,7 @@ async function syncRowsToSupabase(opts = {}) {
       }
     }
   } catch (e) {
+    if (throwOnError) throw e;
     showToast("Збережено локально, але помилка синхронізації Supabase: " + (e.message || e), "warning");
   }
 }
@@ -200,10 +204,12 @@ async function pushAllToSupabase() {
   if (!state.incidents.length) return showToast("Немає записів для вивантаження", "warning");
   showLoading("Вивантаження бази в Supabase…");
   try {
-    await syncRowsToSupabase({ replaceAll: true });
+    await syncRowsToSupabase({ replaceAll: true, throwOnError: true });
     hideStatusBanner();
     logAudit("Синхронізація", "ALL", `Вивантажено ${state.incidents.length} записів у Supabase`);
     showToast(`Успішно вивантажено ${state.incidents.length} записів у Supabase`);
+  } catch (e) {
+    showToast("Помилка Supabase: " + (e.message || e), "danger");
   } finally {
     hideLoading();
   }
@@ -243,9 +249,12 @@ function logAudit(action, recordId, summary) {
 function updateSyncLabel() {
   const el = document.getElementById("lastSyncBadge");
   if (el && state.lastSync) el.textContent = "Оновлено: " + state.lastSync.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
+  const navB = document.getElementById("navDatasetBadge");
+  if (navB) navB.textContent = `${state.mode === "supabase" ? "Supabase" : "Локально"} · ${state.incidents.length} інц.`;
 }
 
 function applyAllDataToUi() {
+  updateSyncLabel();
   populateFilterDropdowns();
   renderDashboard();
   renderRegistryTable();
