@@ -15,10 +15,10 @@ function parseUkrDate(text, fallbackYear) {
     const dd = parseInt(m[1], 10), mm = parseInt(m[2], 10), yr = m[3];
     let yy = parseInt(yr, 10);
     if (yr.length === 5 && yr.startsWith("220")) yy = parseInt("20" + yr.slice(3), 10);
-    else if (yr === "026") yy = 2026;
+    else if (yr.length === 3 && yr.startsWith("0")) yy = parseInt("20" + yr.slice(1), 10);
     else if (yr === "202" && fallbackYear) yy = fallbackYear;
     else if (yr.length === 2) yy = 2000 + yy;
-    if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31 && yy >= 2022 && yy <= 2030) {
+    if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31 && yy >= 2022 && yy <= 2050) {
       return `${yy}-${String(mm).padStart(2,"0")}-${String(dd).padStart(2,"0")}`;
     }
   }

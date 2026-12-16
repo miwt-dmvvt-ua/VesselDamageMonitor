@@ -1,8 +1,10 @@
 function openIncidentModal(id = null) {
   const inc = id ? state.incidents.find(x => x.id === id) : null;
+  const curY = new Date().getFullYear();
+  const targetY = inc ? inc.year : curY;
   document.getElementById("incId").value = inc ? inc.id : "";
-  document.getElementById("incSeq").value = inc ? inc.seq : (Math.max(0, ...state.incidents.filter(x=>x.year===2026).map(x=>x.seq)) + 1);
-  document.getElementById("incYear").value = inc ? inc.year : 2026;
+  document.getElementById("incYear").value = targetY;
+  document.getElementById("incSeq").value = inc ? inc.seq : (Math.max(0, ...state.incidents.filter(x=>x.year===targetY).map(x=>x.seq)) + 1);
   document.getElementById("incMonth").value = inc ? (inc.monthLabel || "") : "";
   document.getElementById("incCategory").value = inc ? inc.category : "ТФ";
   document.getElementById("incVesselRaw").value = inc ? inc.vesselRaw : "";
@@ -21,9 +23,10 @@ async function saveIncidentFromModal() {
   const id = document.getElementById("incId").value.trim();
   const v = document.getElementById("incVesselRaw").value.trim();
   if (!v) return showToast("Вкажіть дані судна", "danger");
+  const yr = parseInt(document.getElementById("incYear").value, 10) || new Date().getFullYear();
   const p = {
     id: id || uid(), sheet: "Загальна", seq: parseInt(document.getElementById("incSeq").value, 10) || 1,
-    year: parseInt(document.getElementById("incYear").value, 10) || 2026, monthLabel: document.getElementById("incMonth").value.trim(),
+    year: yr, monthLabel: document.getElementById("incMonth").value.trim(),
     categoryFromColor: document.getElementById("incCategory").value, vesselRaw: v,
     cargoRaw: document.getElementById("incCargoRaw").value.trim(), locationRaw: document.getElementById("incLocationRaw").value.trim(),
     damageRaw: document.getElementById("incDamageRaw").value.trim(), casualtiesRaw: document.getElementById("incCasualtiesRaw").value.trim(),

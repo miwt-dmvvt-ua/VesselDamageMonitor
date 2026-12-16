@@ -14,24 +14,55 @@ function parseVesselIdentifiers(vesselRaw) {
   return { name: name || raw.slice(0, 40), imo: imoM ? imoM[1] : "", mmsi: mmsiM ? mmsiM[1] : "", flag };
 }
 
-function normalizePortAndRegion(loc) {
-  const s = String(loc || ""), low = s.toLowerCase();
-  if (low.includes("ізмаїл") || low.includes("ізмф") || low.includes("ізммтп") || low.includes("дунайсудно") || low.includes("85 км") || low.includes("86 км") || low.includes("87 км") || low.includes("галактика")) return { port: "МП Ізмаїл", region: "Дунай" };
-  if (low.includes("рені")) return { port: "МП Рені", region: "Дунай" };
-  if (low.includes("бистре") || low.includes("усть-дунай") || low.includes("базарчук") || low.includes("вилкове") || low.includes("дунай") || low.includes("суліни")) return { port: "Усть-Дунайськ / Бистре", region: "Дунай" };
+function matchPortString(s) {
+  const low = String(s || "").toLowerCase();
+  if (!low.trim()) return null;
+
+  // 1. Морський коридор / відкрите море (якщо не ошвартовано біля причалу)
+  if ((low.includes("коридор") || low.includes("траверз") || low.includes("в(м)ез") || low.includes("територіальн") || low.includes("одеської банки") || low.includes("координатами")) && !low.includes("причал №") && !low.includes("біля причалу")) {
+    return { port: "Морський коридор / ВМЕЗ", region: "Морський коридор / ВМЕЗ" };
+  }
+  // 2. Дунайський кластер
+  if (low.includes("ізмаїл") || low.includes("ізмф") || low.includes("ізммтп") || low.includes("дунайсудно") || low.includes("85 км") || low.includes("86 км") || low.includes("87 км") || low.includes("галактика") || low.includes("майстербуд") || low.includes("трайтон")) {
+    return { port: "МП Ізмаїл", region: "Дунай" };
+  }
+  if (low.includes("рені") || low.includes("рмтп")) return { port: "МП Рені", region: "Дунай" };
+  if (low.includes("бистре") || low.includes("усть-дунай") || low.includes("базарчук") || low.includes("вилкове") || low.includes("дунай") || low.includes("суліни")) {
+    return { port: "Усть-Дунайськ / Бистре", region: "Дунай" };
+  }
   if (low.includes("орлівка")) return { port: "ПК Орлівка", region: "Дунай" };
-  if (low.includes("чорноморськ") || low.includes("чф дп") || low.includes("чмп") || low.includes("ісрз") || low.includes("мтпч") || low.includes("рибний порт") || low.includes("чмрп") || low.includes("рисоіл") || low.includes("трансбалк") || low.includes("бугаз") || low.includes("чономорськ")) return { port: "МП Чорноморськ", region: "Велика Одеса" };
-  if (low.includes("південн") || low.includes("пф дп") || low.includes("тіс") || low.includes("борів") || low.includes("опз")) return { port: "МП Південний", region: "Велика Одеса" };
-  if (low.includes("одес") || low.includes("оф дп") || low.includes("354") || low.includes("355") || low.includes("ланжерон")) return { port: "МП Одеса", region: "Велика Одеса" };
+
+  // 3. Велика Одеса (+ Білгород-Дністровський)
+  if (low.includes("білгород-дністр") || low.includes("бдф") || low.includes("бугаз")) {
+    return { port: "МП Білгород-Дністровський", region: "Велика Одеса" };
+  }
+  if (low.includes("чорноморськ") || low.includes("чф дп") || low.includes("чмп") || low.includes("ісрз") || low.includes("мтпч") || low.includes("рибний порт") || low.includes("чмрп") || low.includes("рисоіл") || low.includes("трансбалк") || low.includes("чономорськ") || low.includes("фрам")) {
+    return { port: "МП Чорноморськ", region: "Велика Одеса" };
+  }
+  if (low.includes("південн") || low.includes("пф дп") || low.includes("тіс") || low.includes("борів") || low.includes("опз")) {
+    return { port: "МП Південний", region: "Велика Одеса" };
+  }
+  if (low.includes("одес") || low.includes("оф дп") || low.includes("354") || low.includes("355") || low.includes("ланжерон") || low.includes("бруклін")) {
+    return { port: "МП Одеса", region: "Велика Одеса" };
+  }
+
+  // 4. Миколаїв / Ольвія / Очаків
   if (low.includes("ольвія") || low.includes("кютермінал") || low.includes("євровнешторг")) return { port: "СМП Ольвія", region: "Миколаїв / Ольвія" };
-  if (low.includes("миколаїв") || low.includes("ніка-тера") || low.includes("ніка тера") || low.includes("океан") || low.includes("мф дп") || low.includes("нібулон") || low.includes("дніпро-буз")) return { port: "МП Миколаїв", region: "Миколаїв / Ольвія" };
+  if (low.includes("миколаїв") || low.includes("ніка-тера") || low.includes("ніка тера") || low.includes("океан") || low.includes("мф дп") || low.includes("нібулон") || low.includes("дніпро-буз") || low.includes("глинозем")) {
+    return { port: "МП Миколаїв", region: "Миколаїв / Ольвія" };
+  }
   if (low.includes("очаків") || low.includes("кінбур")) return { port: "Очаків / Лиман", region: "Миколаїв / Ольвія" };
+
+  // 5. Херсон / Дніпро / Азов
   if (low.includes("херсон") || low.includes("хмтп")) return { port: "МП Херсон", region: "Херсон / Дніпро" };
   if (low.includes("кам") || low.includes("нікопол")) return { port: "р/п Кам'янське (Нікополь)", region: "Херсон / Дніпро" };
   if (low.includes("маріупол")) return { port: "МП Маріуполь", region: "Азов (Маріуполь / Бердянськ)" };
   if (low.includes("бердянськ")) return { port: "МП Бердянськ", region: "Азов (Маріуполь / Бердянськ)" };
-  if (low.includes("коридор") || low.includes("очікування") || low.includes("траверз") || low.includes("в(м)ез") || low.includes("зміїний") || low.includes("територіальн") || low.includes("банки")) return { port: "Морський коридор / ВМЕЗ", region: "Морський коридор / ВМЕЗ" };
-  return { port: s ? s.slice(0, 32) : "Не визначено", region: "Інше" };
+  return null;
+}
+
+function normalizePortAndRegion(loc, dmg, cargo) {
+  return matchPortString(loc) || matchPortString(`${loc || ""} ${cargo || ""} ${dmg || ""}`) || { port: loc ? String(loc).slice(0, 32) : "Не визначено", region: "Інше" };
 }
 
 function detectAttackType(damageRaw, isKakhovka) {
@@ -47,33 +78,22 @@ function detectAttackType(damageRaw, isKakhovka) {
 
 function parseCasualties(casualtiesRaw, damageRaw) {
   let txt = (String(casualtiesRaw || "") + "\n" + String(damageRaw || "")).toLowerCase();
-  const noCrew =
-    txt.includes("без екіпажу") ||
-    txt.includes("екіпаж відсутн") ||
-    txt.includes("екіпажу на борту судна немає");
+  const noCrew = txt.includes("без екіпажу") || txt.includes("екіпаж відсутн") || txt.includes("екіпажу на борту судна немає");
 
-  // Прибираємо дати, час, номери об'єктів, роки народження та дублюючі розшифровки в дужках
   txt = txt
     .replace(/\d{1,2}\.\d{1,2}\.\d{2,5}/g, " ")
     .replace(/\d{1,2}:\d{2}/g, " ")
     .replace(/\b\d{4}\s*р\.?\s*н\.?/g, " ")
-	.replace(/(?:прк|плрк|лікарн[а-яіїєґ']*|причал[а-яіїєґ']*|трюм[а-яіїєґ']*|№)\s*[-–—№]?\s*\d+|\b\d+\s*класу/gi, " ")
+    .replace(/(?:прк|плрк|лікарн[а-яіїєґ']*|причал[а-яіїєґ']*|трюм[а-яіїєґ']*|№)\s*[-–—№]?\s*\d+|\b\d+\s*класу/gi, " ")
     .replace(/врятовано\s+\d+\s+з\s+\d+\s+член[а-яіїєґ']*\s+екіпажу/gi, " ")
     .replace(/(?:екіпаж|на борту(?:\s+знаходилось)?)\s*[-–—:]?\s*\d+\s*(?:осіб|особи|член[а-яіїєґ']*)/gi, " ")
     .replace(/(\d+\s*(?:осіб|особи|людин[аи]?))\s*\([^)]*\)/gi, "$1")
     .replace(/(загибл[а-яіїєґ']*|загину[а-яіїєґ']*|поранен[а-яіїєґ']*|постраждал[а-яіїєґ']*|безвіст[іи]|госпіталізован[а-яіїєґ']*)(?=\s+\d)/gi, "$1; ");
 
   const wordNums = [
-    ["один|одного|одному", "1"],
-    ["два|двоє|двох", "2"],
-    ["три|троє|трьох", "3"],
-    ["чотири|чотирьох", "4"],
-    ["п['’]?ять|п['’]?ятьох", "5"],
-    ["шість|шістьох|шістьом", "6"],
-    ["сім|сімох", "7"],
-    ["вісім|вісьмох", "8"],
-    ["дев['’]?ять|дев['’]?ятьох", "9"],
-    ["десять|десятьох", "10"],
+    ["один|одного|одному", "1"], ["два|двоє|двох", "2"], ["три|троє|трьох", "3"],
+    ["чотири|чотирьох", "4"], ["п['’]?ять|п['’]?ятьох", "5"], ["шість|шістьох|шістьом", "6"],
+    ["сім|сімох", "7"], ["вісім|вісьмох", "8"], ["дев['’]?ять|дев['’]?ятьох", "9"], ["десять|десятьох", "10"],
   ];
   for (const [pat, num] of wordNums) {
     txt = txt.replace(new RegExp(`(^|[\\s(,;:])(?:${pat})(?=[\\s),.;:]|$)`, "gi"), `$1${num}`);
@@ -81,47 +101,28 @@ function parseCasualties(casualtiesRaw, damageRaw) {
 
   const noKilled = /(?:загибл[а-яіїєґ']*|жертв)\s*(?:немає|нема|відсутн[а-яіїєґ']*)|без\s+(?:жертв|загиблих)/i.test(txt);
   const noInjured = /(?:постраждал[а-яіїєґ']*|поранен[а-яіїєґ']*)\s*(?:немає|нема|відсутн[а-яіїєґ']*)|без\s+постраждалих/i.test(txt);
-
-  let killed = 0;
-  let injured = 0;
-  let missing = 0;
+  let killed = 0, injured = 0, missing = 0;
 
   if (!noKilled) {
     const td = txt.match(/загальна\s+кількість\s+загиблих\s*[-–—:]?\s*(\d+)/i);
-    if (td) {
-      killed = parseInt(td[1], 10);
-    } else {
+    if (td) killed = parseInt(td[1], 10);
+    else {
       const kRe = /(\d+)\s*(?:-[а-яіїєґ]{0,4})?[^.\n;\d]{0,35}?(?:загибл[а-яіїєґ']*|загину[а-яіїєґ']*)|(?:загибл[а-яіїєґ']*|загину[а-яіїєґ']*|тіл[ао]?\s*(?:всіх\s*)?)\s*[-–—:]?\s*(\d+)/gi;
-      for (const m of txt.matchAll(kRe)) {
-        const n = parseInt(m[1] || m[2] || "0", 10);
-        if (n > 0 && n < 100) killed += n;
-      }
-      if (!killed && (txt.includes("загинув") || txt.includes("загинуло") || txt.includes("загиблі") || txt.includes("помер від ран"))) {
-        killed = 1;
-      }
+      for (const m of txt.matchAll(kRe)) { const n = parseInt(m[1]||m[2]||"0",10); if (n>0&&n<100) killed += n; }
+      if (!killed && (txt.includes("загинув") || txt.includes("загинуло") || txt.includes("загиблі") || txt.includes("помер від ран"))) killed = 1;
     }
   }
-
   if (!noInjured) {
     const ti = txt.match(/(?:загальна\s+)?кількість\s+постраждалих(?:\s+на\s+борту)?\s*(?:становить|[-–—:])?\s*(\d+)/i);
-    if (ti) {
-      injured = parseInt(ti[1], 10);
-    } else {
+    if (ti) injured = parseInt(ti[1], 10);
+    else {
       const iRe = /(\d+)\s*(?:-[а-яіїєґ]{0,4})?[^.\n;\d]{0,35}?(?:поранен[а-яіїєґ']*|постражд[а-яіїєґ']*|травмов[а-яіїєґ']*|контуз[а-яіїєґ']*|госпіталіз[а-яіїєґ']*|у тяжкому стані|надано допомогу)|(?:поранено|поранення отримал[а-яіїєґ']*|постраждал[ои]|травмовано|госпіталізовано)\s*[-–—:]?\s*(\d+)/gi;
-      for (const m of txt.matchAll(iRe)) {
-        const n = parseInt(m[1] || m[2] || "0", 10);
-        if (n > 0 && n < 100) injured += n;
-      }
-      if (!injured && (txt.includes("поранен") || txt.includes("контуз") || txt.includes("травмов"))) {
-        injured = 1;
-      }
+      for (const m of txt.matchAll(iRe)) { const n = parseInt(m[1]||m[2]||"0",10); if (n>0&&n<100) injured += n; }
+      if (!injured && (txt.includes("поранен") || txt.includes("контуз") || txt.includes("травмов"))) injured = 1;
     }
   }
-
   const mm = txt.match(/(\d+)\s*(?:-[а-яіїєґ]{0,4})?[^.\n;\d]{0,20}?зникл[а-яіїєґ']*\s*безвіст/i);
-  if (mm) missing = parseInt(mm[1], 10);
-  else if (txt.includes("зникл") && txt.includes("безвіст")) missing = 1;
-
+  if (mm) missing = parseInt(mm[1], 10); else if (txt.includes("зникл") && txt.includes("безвіст")) missing = 1;
   return { killed, injured, missing, noCrew };
 }
 
@@ -151,6 +152,32 @@ function classifyFleetCategory(vRaw, cRaw, sRaw, fromColor) {
   return "ТФ";
 }
 
+function detectCargoGroup(cargoRaw) {
+  const c = String(cargoRaw || "").toLowerCase();
+  if (!c.trim()) return "Не вказано";
+  if (c.includes("пшениц")||c.includes("кукурудз")||c.includes("ячмін")||c.includes("ячмен")||c.includes("ріпак")||c.includes("соя")||c.includes("соє")||c.includes("шрот")||c.includes("висівк")||c.includes("зернов")) return "Зернові / Агро";
+  if (c.includes("олії")||c.includes("олія")||c.includes("соняшник")) return "Олія рослинна";
+  if (c.includes("зрк")||c.includes("зрс")||c.includes("метал")||c.includes("глин")||c.includes("руда")||c.includes("руди")||c.includes("аглоруд")||c.includes("газобетон")) return "ЗРК / Метал / Сировина";
+  if (c.includes("контейнер")||c.includes("тір")||c.includes("причеп")) return "Контейнери / Ro-Ro";
+  if (c.includes("палив")||c.includes("дизель")||c.includes("бензин")||c.includes("мазут")||c.includes("газ")||c.includes("нафтопродукт")||c.includes("хлоркал")||c.includes("карбамід")||c.includes("добрив")||c.includes("сіль")||c.includes("солі")||c.includes("цук")) return "Паливо / Хімія / Добрива";
+  if (c.includes("баласт")||c.includes("без вантажу")||c.includes("відст")||c.includes("арешт")||c.includes("буфер")||c.includes("простав")||c.includes("виведен")||c.includes("портового флоту")) return "Баласт / Відстій";
+  return "Інше";
+}
+
+function detectNavMode(loc, dmg, cargo) {
+  const txt = `${loc || ""} ${dmg || ""} ${cargo || ""}`.toLowerCase();
+  if (txt.includes("коридор") || txt.includes("слідуванн") || txt.includes("під час руху") || txt.includes("під час виходу") || txt.includes("під час заходу") || txt.includes("при слідуванні") || txt.includes("траверз") || txt.includes("каналом") || txt.includes("днопоглиб")) return "У русі (коридор / канал)";
+  if (txt.includes("відсто") || txt.includes("арешт") || txt.includes("з початку військової") || txt.includes("буфер") || txt.includes("проставк")) return "У відстої / Під арештом";
+  if (txt.includes("якірн") || txt.includes("я/с") || txt.includes("рейд") || txt.includes("районі очікування") || txt.includes("району очікування") || txt.includes("в(м)ез")) return "На рейді / Якірній стоянці";
+  return "Біля причалу (в порту)";
+}
+
+function detectImoSeverity(status, casualties, consequences) {
+  if (status === "Затонуло / На ґрунті" || status === "Захоплено / Невідомо" || casualties.killed > 0 || casualties.missing > 0) return "Very Serious (Критичний)";
+  if (status === "Аварійний стан / Без ходу" || casualties.injured > 0 || consequences.fire || consequences.flooding || consequences.pollution) return "Serious (Серйозний)";
+  return "Less Serious (Незначний)";
+}
+
 function normalizeVesselKey(rec) {
   if (rec.imo) return "IMO:" + rec.imo;
   if (rec.mmsi) return "MMSI:" + rec.mmsi;
@@ -159,14 +186,17 @@ function normalizeVesselKey(rec) {
 
 function enrichIncident(raw) {
   const ids = parseVesselIdentifiers(raw.vesselRaw);
-  const loc = normalizePortAndRegion(raw.locationRaw);
+  const loc = normalizePortAndRegion(raw.locationRaw, raw.damageRaw, raw.cargoRaw);
   const weapon = detectAttackType(raw.damageRaw, raw.isKakhovka);
   const casualties = parseCasualties(raw.casualtiesRaw, raw.damageRaw);
   const status = detectCurrentStatus(raw.statusRaw, raw.measuresRaw, raw.damageRaw, raw.statusFill);
   const consequences = detectConsequences(raw.damageRaw, raw.measuresRaw, raw.statusRaw);
   const category = classifyFleetCategory(raw.vesselRaw, raw.cargoRaw, raw.statusRaw, raw.categoryFromColor);
+  const cargoGroup = detectCargoGroup(raw.cargoRaw);
+  const navMode = detectNavMode(raw.locationRaw, raw.damageRaw, raw.cargoRaw);
+  const imoSeverity = detectImoSeverity(status, casualties, consequences);
   const exact = parseUkrDate(raw.damageRaw, raw.year);
-  const rec = { ...raw, vesselName: ids.name, imo: ids.imo, mmsi: ids.mmsi, flag: ids.flag, port: loc.port, region: loc.region, weapon, casualties, status, consequences, category, isoDate: exact || (raw.year ? `${raw.year}-01-01` : ""), hasExactDate: Boolean(exact) };
+  const rec = { ...raw, vesselName: ids.name, imo: ids.imo, mmsi: ids.mmsi, flag: ids.flag, port: loc.port, region: loc.region, weapon, casualties, status, consequences, category, cargoGroup, navMode, imoSeverity, isoDate: exact || (raw.year ? `${raw.year}-01-01` : ""), hasExactDate: Boolean(exact) };
   rec.vesselKey = normalizeVesselKey(rec);
   rec.severityScore = Math.min(100, (status === "Затонуло / На ґрунті" ? 60 : 20) + casualties.killed * 15 + casualties.injured * 5 + (consequences.fire ? 10 : 0) + (consequences.flooding ? 10 : 0));
   return rec;
@@ -199,7 +229,7 @@ function runQaAudit(incidents, sheetMeta, sheetSnapshots) {
       if (miss.length) issues.push({ severity: "danger", sheet: sn, title: `Пропущені номери у ${yr} р. (${sn})`, detail: `Відсутні № з/п: ${miss.join(", ")}.` });
     }
     if (sn.includes("Дунай")) rows.forEach((r) => {
-      const loc = normalizePortAndRegion(r.locationRaw);
+      const loc = normalizePortAndRegion(r.locationRaw, r.damageRaw, r.cargoRaw);
       if (loc.region !== "Дунай") issues.push({ severity: "warning", sheet: sn, title: `Недунайська локація у «${sn}» (№ ${r.seq})`, detail: `«${parseVesselIdentifiers(r.vesselRaw).name}» — ${loc.port} (${loc.region}).` });
     });
   }
