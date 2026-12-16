@@ -3,13 +3,13 @@ async function exportFullWorkbook() {
   showLoading("Експорт книги Excel…");
   try {
     const wb = new ExcelJS.Workbook();
-    const allYears = [...new Set(state.incidents.map(x => Number(x.year)).filter(Boolean))].sort((a,b) => a - b);
-    const specs = [["Загальна", state.incidents]];
-    // Динамічно створюємо аркуші для 2025, 2026, 2027, 2028 і т.д.
+    const sortedAll = [...state.incidents].sort((a, b) => (a.year - b.year) || (a.seq - b.seq));
+    const allYears = [...new Set(sortedAll.map(x => Number(x.year)).filter(Boolean))].sort((a,b) => a - b);
+    const specs = [["Загальна", sortedAll]];
     for (const y of allYears) {
       if (y >= 2025) {
-        specs.push([String(y), state.incidents.filter(x => x.year === y)]);
-        specs.push([`${y}-Дунай`, state.incidents.filter(x => x.year === y && x.region === "Дунай")]);
+        specs.push([String(y), sortedAll.filter(x => x.year === y)]);
+        specs.push([`${y}-Дунай`, sortedAll.filter(x => x.year === y && x.region === "Дунай")]);
       }
     }
 
@@ -25,20 +25,21 @@ async function exportFullWorkbook() {
       hr.eachCell(c => { c.font = { name:"Times New Roman", size:10, bold:true, color:{ argb:"FFFFFFFF" } }; c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FF0F2744" } }; c.alignment = { wrapText:true, vertical:"middle", horizontal:"center" }; });
 
       let lastY = null;
-      list.forEach(inc => {
+      list.forEach((inc, idx) => {
         if (name === "Загальна" && inc.year !== lastY) {
           const yr = ws.addRow([`${inc.year} рік`]);
           yr.getCell(1).fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FF92D050" } };
           yr.getCell(1).font = { bold:true, name:"Times New Roman" };
           lastY = inc.year;
         }
-        const r = ws.addRow([inc.seq, inc.vesselRaw, inc.cargoRaw, inc.locationRaw, inc.damageRaw, inc.casualtiesRaw, inc.measuresRaw, inc.statusRaw]);
-        r.eachCell({ includeEmpty:true }, (c, idx) => {
+        const rowSeq = name === "Загальна" ? inc.seq : (idx + 1);
+        const r = ws.addRow([rowSeq, inc.vesselRaw, inc.cargoRaw, inc.locationRaw, inc.damageRaw, inc.casualtiesRaw, inc.measuresRaw, inc.statusRaw]);
+        r.eachCell({ includeEmpty:true }, (c, cIdx) => {
           c.font = { name:"Times New Roman", size:9 }; c.alignment = { wrapText:true, vertical:"top" };
           c.border = { top:{style:"thin"}, left:{style:"thin"}, bottom:{style:"thin"}, right:{style:"thin"} };
-          if (idx === 2 && catColors[inc.category]) c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:catColors[inc.category] } };
-          if (idx === 5 && inc.weapon === "Підрив Каховської ГЕС") c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FFFFC000" } };
-          if (idx === 8 && inc.status === "Затонуло / На ґрунті") c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FFD0CECE" } };
+          if (cIdx === 2 && catColors[inc.category]) c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:catColors[inc.category] } };
+          if (cIdx === 5 && inc.weapon === "Підрив Каховської ГЕС") c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FFFFC000" } };
+          if (cIdx === 8 && inc.status === "Затонуло / На ґрунті") c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FFD0CECE" } };
         });
       });
 
