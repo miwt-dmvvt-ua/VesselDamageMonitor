@@ -46,26 +46,82 @@ function detectAttackType(damageRaw, isKakhovka) {
 }
 
 function parseCasualties(casualtiesRaw, damageRaw) {
-  const txt = (String(casualtiesRaw || "") + "\n" + String(damageRaw || "")).toLowerCase();
-  const noCrew = txt.includes("без екіпажу") || txt.includes("екіпаж відсутн") || txt.includes("екіпажу на борту судна немає");
-  if ((txt.includes("постраждалих немає") || txt.includes("постраждалих нема") || txt.includes("без постраждалих") || txt.includes("постраждалі відсутні") || txt.includes("жертв немає")) && !txt.includes("загинув") && !txt.includes("загинуло") && !txt.includes("поранен") && !txt.includes("постраждали 2") && !txt.includes("постраждав")) {
-    return { killed: 0, injured: 0, missing: 0, noCrew };
+  let txt = (String(casualtiesRaw || "") + "\n" + String(damageRaw || "")).toLowerCase();
+  const noCrew =
+    txt.includes("без екіпажу") ||
+    txt.includes("екіпаж відсутн") ||
+    txt.includes("екіпажу на борту судна немає");
+
+  // Прибираємо дати, час, номери об'єктів та роки народження, щоб цифри не плуталися з постраждалими
+  txt = txt
+    .replace(/\d{1,2}\.\d{1,2}\.\d{2,5}/g, " ")
+    .replace(/\d{1,2}:\d{2}/g, " ")
+    .replace(/\b\d{4}\s*р\.?\s*н\.?/g, " ")
+    .replace(/(?:прк|плрк|лікарн\w*|причал\w*|трюм\w*|судн\w*|класу|№)\s*[-–—]?\s*\d+/gi, " ")
+    .replace(/врятовано\s+\d+\s+з\s+\d+\s+член\w*\s+екіпажу/gi, " ")
+    .replace(/(?:екіпаж|на борту(?:\s+знаходилось)?)\s*[-–—:]?\s*\d+\s*(?:осіб|особи|член\w*)/gi, " ")
+    .replace(/(загибл\w*|загину\w*|поранен\w*|постраждал\w*|безвіст[іи]|госпіталізован\w*)(?=\s+\d)/gi, "$1; ");
+
+  // Слова-числівники -> цифри
+  const wordNums = [
+    ["один|одного|одному", "1"],
+    ["два|двоє|двох", "2"],
+    ["три|троє|трьох", "3"],
+    ["чотири|чотирьох", "4"],
+    ["п['’]?ять|п['’]?ятьох", "5"],
+    ["шість|шістьох|шістьом", "6"],
+    ["сім|сімох", "7"],
+    ["вісім|вісьмох", "8"],
+    ["дев['’]?ять|дев['’]?ятьох", "9"],
+    ["десять|десятьох", "10"],
+  ];
+  for (const [pat, num] of wordNums) {
+    txt = txt.replace(new RegExp(`(^|[\\s(,;:])(?:${pat})(?=[\\s),.;:]|$)`, "gi"), `$1${num}`);
   }
-  let killed = 0, injured = 0, missing = 0;
-  const td = txt.match(/загальна кількість загиблих\s*[-–—:]?\s*(\d+)/i);
-  if (td) killed = parseInt(td[1], 10);
-  else {
-    for (const m of txt.matchAll(/(\d+)\s*(?:-\s*[нх])?\s*(?:осіб|особа|особи|член\w*\s+екіпажу|працівник\w*)?[^.\n;]{0,20}загибл|загинул[оа]?\s*(\d+)/gi)) {
-      const n = parseInt(m[1] || m[2] || "0", 10); if (n > 0 && n < 100) killed += n;
+
+  const noKilled = /(?:загибл\w*|жертв)\s*(?:немає|нема|відсутн\w*)|без\s+(?:жертв|загиблих)/i.test(txt);
+  const noInjured = /(?:постраждал\w*|поранен\w*)\s*(?:немає|нема|відсутн\w*)|без\s+постраждалих/i.test(txt);
+
+  let killed = 0;
+  let injured = 0;
+  let missing = 0;
+
+  if (!noKilled) {
+    const td = txt.match(/загальна\s+кількість\s+загиблих\s*[-–—:]?\s*(\d+)/i);
+    if (td) {
+      killed = parseInt(td[1], 10);
+    } else {
+      const kRe = /(\d+)\s*(?:-[а-яіїєґ]{0,4})?[^.\n;\d]{0,35}?(?:загибл\w*|загину\w*)|(?:загибл\w*|загину\w*|тіл[ао]?\s*(?:всіх\s*)?)\s*[-–—:]?\s*(\d+)/gi;
+      for (const m of txt.matchAll(kRe)) {
+        const n = parseInt(m[1] || m[2] || "0", 10);
+        if (n > 0 && n < 100) killed += n;
+      }
+      if (!killed && (txt.includes("загинув") || txt.includes("загинуло") || txt.includes("загиблі") || txt.includes("помер від ран"))) {
+        killed = 1;
+      }
     }
-    if (!killed && (txt.includes("загинув") || txt.includes("загинуло") || txt.includes("загиблій") || txt.includes("помер від ран"))) killed = txt.includes("двоє") || txt.includes("два члена") ? 2 : 1;
   }
-  for (const m of txt.matchAll(/(\d+)\s*(?:-\s*[нхє])?\s*(?:осіб|особа|особи|член\w*\s+екіпажу|поранен\w*|постраждал\w*)[^.\n;]{0,20}(?:поранен|травмов|контуз|госпіталіз)|(?:поранено|поранення отримав|постраждало|постраждали)\s*(\d+)/gi)) {
-    const n = parseInt(m[1] || m[2] || "0", 10); if (n > 0 && n < 100) injured += n;
+
+  if (!noInjured) {
+    const ti = txt.match(/(?:загальна\s+)?кількість\s+постраждалих(?:\s+на\s+борту)?\s*(?:становить|[-–—:])?\s*(\d+)/i);
+    if (ti) {
+      injured = parseInt(ti[1], 10);
+    } else {
+      const iRe = /(\d+)\s*(?:-[а-яіїєґ]{0,4})?[^.\n;\d]{0,35}?(?:поранен\w*|постражд\w*|травмов\w*|контуз\w*|госпіталіз\w*|у тяжкому стані|надано допомогу)|(?:поранено|поранення отримал\w*|постраждал[ои]|травмовано|госпіталізовано)\s*[-–—:]?\s*(\d+)/gi;
+      for (const m of txt.matchAll(iRe)) {
+        const n = parseInt(m[1] || m[2] || "0", 10);
+        if (n > 0 && n < 100) injured += n;
+      }
+      if (!injured && (txt.includes("поранен") || txt.includes("контуз") || txt.includes("травмов"))) {
+        injured = 1;
+      }
+    }
   }
-  if (!injured && (txt.includes("поранен") || txt.includes("контуз") || txt.includes("травмова") || txt.includes("госпіталіз"))) injured = txt.includes("двоє") || txt.includes("два члена") ? 2 : 1;
-  const mm = txt.match(/(\d+)\s*(?:-\s*[нх])?\s*[-–—]?\s*зникл[иі]\s*безвіст/i);
-  if (mm) missing = parseInt(mm[1], 10); else if (txt.includes("зникл") && txt.includes("безвіст")) missing = 1;
+
+  const mm = txt.match(/(\d+)\s*(?:-[а-яіїєґ]{0,4})?[^.\n;\d]{0,20}?зникл[иі]\s*безвіст/i);
+  if (mm) missing = parseInt(mm[1], 10);
+  else if (txt.includes("зникл") && txt.includes("безвіст")) missing = 1;
+
   return { killed, injured, missing, noCrew };
 }
 
