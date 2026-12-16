@@ -2,14 +2,14 @@ const SUPABASE_DEFAULT_URL = "https://ogopbpmxpxjzvzktxder.supabase.co";
 const SUPABASE_DEFAULT_KEY = "sb_publishable_TW3_RvzDwi2GTaTwFNQz9Q_u3wAwLiw";
 
 const APP_CONFIG = {
-  version: "2.1.0",
+  version: "2.2.0",
   defaultMode: "supabase",
   dbName: "vessel_damage_monitor_db",
   dbVersion: 1,
   storageKeys: {
     settings: "vdm_settings_v1",
     hiddenCols: "vdm_hidden_cols_v1",
-    chartTypes: "vdm_chart_types_v1",
+    chartTypes: "vdm_chart_types_v2",
   },
 };
 

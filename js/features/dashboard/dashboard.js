@@ -49,9 +49,11 @@ function renderDashboard() {
 
   const sw = (id, key, modes) => { const el = document.getElementById(id); if (el) el.innerHTML = renderChartSwitcher(key, modes); };
   sw("swTimeline", "timeline", [{type:"bar",label:"Роки"},{type:"monthly",label:"Помісячно"},{type:"stacked",label:"Стек"},{type:"line",label:"Лінія"}]);
-  sw("swPorts", "ports", [{type:"bar",label:"Стовпці"},{type:"hbar",label:"Гориз."},{type:"doughnut",label:"Коло"}]);
-  sw("swWeapons", "weapons", [{type:"doughnut",label:"Кільце"},{type:"bar",label:"Стовпці"},{type:"polarArea",label:"Полярна"}]);
+  sw("swPorts", "ports", [{type:"hbar",label:"Гориз."},{type:"bar",label:"Стовпці"},{type:"doughnut",label:"Коло"}]);
+  sw("swWeapons", "weapons", [{type:"bar",label:"Стовпці"},{type:"hbar",label:"Гориз."},{type:"doughnut",label:"Кільце"}]);
   sw("swCategories", "categories", [{type:"bar",label:"Флот"},{type:"nav",label:"У русі/Порт"},{type:"flags",label:"Прапори"}]);
+  sw("swCargo", "cargo", [{type:"hbar",label:"Гориз."},{type:"bar",label:"Стовпці"},{type:"doughnut",label:"Кільце"}]);
+  sw("swSeverity", "severity", [{type:"hbar",label:"Гориз."},{type:"bar",label:"Стовпці"},{type:"doughnut",label:"Кільце"}]);
   bindChartSwitchers();
   renderAllCharts(items);
 }

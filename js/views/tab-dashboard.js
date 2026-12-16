@@ -28,8 +28,8 @@ Views.addTab("tabDashboard", `
   <div class="col-lg-6"><div class="card p-3 h-100"><div class="d-flex justify-content-between align-items-center mb-2"><h6 class="fw-bold mb-0">Топ-10 портів та акваторій</h6><div id="swPorts"></div></div><div class="psm-chart-viewport"><canvas id="chartPorts"></canvas></div></div></div>
   <div class="col-lg-6"><div class="card p-3 h-100"><div class="d-flex justify-content-between align-items-center mb-2"><h6 class="fw-bold mb-0">Засоби ураження та причини</h6><div id="swWeapons"></div></div><div class="psm-chart-viewport"><canvas id="chartWeapons"></canvas></div></div></div>
   <div class="col-lg-6"><div class="card p-3 h-100"><div class="d-flex justify-content-between align-items-center mb-2"><h6 class="fw-bold mb-0">Флот / Режим навігації (UKMTO) / Прапори</h6><div id="swCategories"></div></div><div class="psm-chart-viewport"><canvas id="chartCategories"></canvas></div></div></div>
-  <div class="col-lg-6"><div class="card p-3 h-100"><h6 class="fw-bold mb-2">Профіль вантажів під ударом (UNCTAD)</h6><div class="psm-chart-viewport"><canvas id="chartCargo"></canvas></div></div></div>
-  <div class="col-lg-6"><div class="card p-3 h-100"><h6 class="fw-bold mb-2">Класифікація тяжкості інцидентів (стандарт IMO)</h6><div class="psm-chart-viewport"><canvas id="chartSeverity"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="card p-3 h-100"><div class="d-flex justify-content-between align-items-center mb-2"><h6 class="fw-bold mb-0">Профіль вантажів під ударом (UNCTAD)</h6><div id="swCargo"></div></div><div class="psm-chart-viewport"><canvas id="chartCargo"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="card p-3 h-100"><div class="d-flex justify-content-between align-items-center mb-2"><h6 class="fw-bold mb-0">Класифікація тяжкості інцидентів (стандарт IMO)</h6><div id="swSeverity"></div></div><div class="psm-chart-viewport"><canvas id="chartSeverity"></canvas></div></div></div>
 </div>
 
 <div class="row g-3">
