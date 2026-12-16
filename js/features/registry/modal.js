@@ -14,7 +14,10 @@ function openIncidentModal(id = null) {
   document.getElementById("incCasualtiesRaw").value = inc ? inc.casualtiesRaw : "";
   document.getElementById("incMeasuresRaw").value = inc ? inc.measuresRaw : "";
   document.getElementById("incStatusRaw").value = inc ? inc.statusRaw : "";
-  document.getElementById("incModalTitle").textContent = inc ? `Інцидент № ${inc.seq} (${inc.year}) — ${inc.vesselName}` : "Новий інцидент";
+  const titleEl = document.getElementById("incModalTitle");
+  titleEl.innerHTML = inc
+    ? `${flagSvgHtml(inc.flag)} <span class="ms-1">Інцидент № ${inc.seq} (${inc.year}) — ${esc(inc.vesselName)}</span>`
+    : "Новий інцидент";
   document.getElementById("incModalDeleteBtn").classList.toggle("d-none", !inc);
   bootstrap.Modal.getOrCreateInstance(document.getElementById("incidentModal")).show();
 }

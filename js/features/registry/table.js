@@ -14,7 +14,10 @@ function renderRegistryTable() {
       <td class="no-print"><input type="checkbox" class="form-check-input reg-row-chk" data-id="${esc(inc.id)}" ${state.selectedIds.has(inc.id)?"checked":""}></td>
       <td class="col-seq tabular-nums fw-semibold">${inc.seq}<div class="small text-muted">${inc.year}</div></td>
       <td class="col-date text-nowrap">${inc.hasExactDate?fmtDate(inc.isoDate):inc.year+" р."}</td>
-      <td class="col-vessel"><a href="#" class="fw-semibold text-decoration-none" data-action="edit-inc" data-id="${esc(inc.id)}">${esc(inc.vesselName)}</a>${inc.isRepeatVessel?`<span class="badge bg-warning text-dark ms-1">×</span>`:""}<div class="small text-muted">${inc.imo?"IMO "+esc(inc.imo):""} · ${esc(inc.flag)}</div></td>
+      <td class="col-vessel">
+        <a href="#" class="fw-semibold text-decoration-none" data-action="edit-inc" data-id="${esc(inc.id)}">${esc(inc.vesselName)}</a>${inc.isRepeatVessel?`<span class="badge bg-warning text-dark ms-1">×</span>`:""}
+        <div class="small text-muted d-flex align-items-center gap-1 flex-wrap mt-1">${inc.imo?`<span>IMO ${esc(inc.imo)} ·</span>`:""}${flagBadgeHtml(inc.flag)}</div>
+      </td>
       <td class="col-category">${categoryBadgeHtml(inc.category)}</td>
       <td class="col-port"><div class="fw-medium">${esc(inc.port)}</div><div class="cell-clamp text-muted">${esc(inc.locationRaw)}</div></td>
       <td class="col-region small">${esc(inc.region)}</td>

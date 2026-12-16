@@ -2,58 +2,63 @@ function parseVesselIdentifiers(vesselRaw) {
   const raw = String(vesselRaw || "").replace(/\s+/g, " ").trim();
   const imoM = raw.match(/(?:IMO|ІМО|ИМО)[\s:№-]*?(\d{6,7})/i);
   const mmsiM = raw.match(/(?:MMSI|ММSI|MMSA)[\s:№-]*?(\d{9})/i);
+
   let flag = "Не вказано";
   const fm = raw.match(/(?:прапор|прап\.?|пр\.?)[\s:—-]*([А-ЯІЇЄҐA-Za-z&'\s-]+?)(?=[,);\n]|$)/i);
   if (fm) {
     flag = fm[1].replace(/судновласник.*/i, "").replace(/порт приписки.*/i, "").replace(/агент.*/i, "").trim();
-    const map = { "ПАНАМА":"Панама","MOLDOVA":"Молдова","УКРАЇНА":"Україна","COMOROS":"Коморські о-ви","КОМОРСЬКІ ОСТРОВИ":"Коморські о-ви","КОМОРСЬКІ О-ВИ":"Коморські о-ви","ST. KITTIS & NEVIS":"Сент-Кіттс і Невіс","СЕНТ-КІТТС І НЕВІС":"Сент-Кіттс і Невіс","СЛОВАКІЯ":"Словаччина","СЛОВАЧЧИНА":"Словаччина","ТУРЕЧИНА":"Туреччина","ТУРЕЧЧИНА":"Туреччина","ДОМІНІКАНО":"Домінікана","РОСІЙСЬКА ФЕДЕРАЦІЯ":"Росія","РОСІЯ":"Росія","ANTIGUA&BARBUDA":"Антигуа і Барбуда","САН МАРІНО":"Сан-Маріно","САН-МАРІНО":"Сан-Маріно","САН-МАРИНО":"Сан-Маріно","МАРШАЛОВІ ОСТРОВИ":"Маршаллові о-ви","МАРШАЛОВІ О-ВИ":"Маршаллові о-ви","ЛІБЕРІЯ":"Ліберія" };
+    const map = {
+      "ПАНАМА":"Панама","ПАНAМА":"Панама","MOLDOVA":"Молдова","УКРАЇНА":"Україна",
+      "COMOROS":"Коморські о-ви","КОМОРСЬКІ ОСТРОВИ":"Коморські о-ви","КОМОРСЬКІ О-ВИ":"Коморські о-ви",
+      "ST. KITTIS & NEVIS":"Сент-Кіттс і Невіс","СЕНТ-КІТТС І НЕВІС":"Сент-Кіттс і Невіс",
+      "СЛОВАКІЯ":"Словаччина","СЛОВАЧЧИНА":"Словаччина","ТУРЕЧИНА":"Туреччина","ТУРЕЧЧИНА":"Туреччина",
+      "ДОМІНІКАНО":"Домінікана","РОСІЙСЬКА ФЕДЕРАЦІЯ":"Росія","РОСІЯ":"Росія",
+      "ANTIGUA&BARBUDA":"Антигуа і Барбуда","АНТИГУА І БАРБУДА":"Антигуа і Барбуда",
+      "САН МАРІНО":"Сан-Маріно","САН-МАРІНО":"Сан-Маріно","САН-МАРИНО":"Сан-Маріно",
+      "МАРШАЛОВІ ОСТРОВИ":"Маршаллові о-ви","МАРШАЛОВІ О-ВИ":"Маршаллові о-ви",
+      "САН-ТОМЕ ПРІНСІПІ":"Сан-Томе і Прінсіпі","ОСТРІВ МЕН":"Острів Мен","О-ВИ КУКА":"О-ви Кука",
+      "БАГАМСЬКІ ОСТРОВИ":"Багамські острови","КАЙМАНОВІ О-ВИ":"Кайманові о-ви",
+      "СЬЄРРА-ЛЕОНЕ":"Сьєрра-Леоне","СЕНТ-ВІНСЕНТ І ГРЕНАДІНИ":"Сент-Вінсент і Гренадіни",
+      "ГВІНЕЯ-БІСАУ":"Гвінея-Бісау","ЛІБЕРІЯ":"Ліберія"
+    };
     flag = map[flag.toUpperCase()] || (flag.length > 2 ? flag[0].toUpperCase() + flag.slice(1) : "Не вказано");
   }
-  const qM = raw.match(/[«"]([^»"]+)[»"]/);
-  const name = qM ? qM[1].trim() : raw.split("(")[0].replace(/^(?:т[\/\\]х|судно-паром|судно|танкер|суховантаж|контейнеровоз|балкер|буксир-штовхач|портовий буксир|морський буксир|річковий буксир|буксир|м\/б|несамохідна баржа|самохідна баржа|баржа-проставка|баржа|плавкран|плавучий кран|плавпричал|плавучий причал|ліхтер|земснаряд|шаланда|газовоз|лоцманський катер|ЛК|промірочний катер|водолазний бот|водоналивне судно|катер|паром|криголам)\s*/i, "").trim();
-  return { name: name || raw.slice(0, 40), imo: imoM ? imoM[1] : "", mmsi: mmsiM ? mmsiM[1] : "", flag };
+
+  // Інференція прапора України для державного, портового та річкового флоту, якщо поле «прапор» пропущено
+  if (flag === "Не вказано") {
+    const low = raw.toLowerCase();
+    if (low.includes("ампу") || low.includes("удп") || low.includes("мтп") || low.includes("укрзалізниц") || low.includes("укррічфлот") || low.includes("держгідрографі") || low.includes("нібулон") || low.includes("дунайсудо") || low.includes("дунайсудно") || low.includes("краншип") || low.includes("sru") || low.includes("rsu") || low.includes("приписки одеса") || low.includes("спк-") || low.includes("плк ") || low.includes("пс-361") || low.includes("дм-") || low.includes("прп-52") || low.includes("маріуполець") || low.includes("даніс") || low.includes("рб-23") || low.includes("шляховик") || low.includes("орлик") || low.includes("еколог") || low.includes("одесос") || low.includes("савєльєв") || low.includes("яковцев") || low.includes("іванов") || low.includes("срібний") || low.includes("нарзан") || low.includes("туман") || low.includes("сакен") || low.includes("буран-2") || low.includes("стребко") || low.includes("планета") || low.includes("эллада") || low.includes("дунай") || low.includes("киевская")) {
+      flag = "Україна";
+    }
+  }
+
+  // Назву беремо ТІЛЬКИ до дужок або службових слів (агент/оператор/судновласник), щоб «АРНІКА ШІПІНГ СЕРВІС» не перекривав судно
+  const head = raw.split("(")[0].replace(/(?:морський\s+агент|агент|портовий\s+оператор|судновласник|власник)\b.*/i, "").trim();
+  const qM = head.match(/[«"]([^»"]+)[»"]/);
+  const name = qM
+    ? qM[1].trim()
+    : head.replace(/^(?:т[\/\\]х|судно-паром|судно|танкер|суховантаж|контейнеровоз|балкер|буксир-штовхач|портовий буксир|морський буксир|річковий буксир|буксир|м\/б|несамохідна баржа|самохідна баржа|баржа-проставка|баржа|плавкран|плавучий кран|плавпричал|плавучий причал|ліхтер|земснаряд|шаланда|газовоз|лоцманський катер|ЛК|промірочний катер|водолазний бот|водоналивне судно|пошуково-рятувальне судно|мале гідрографічне судно|МГС|катер|паром|криголам)\s*/i, "").trim();
+
+  return { name: name || head.slice(0, 40) || raw.slice(0, 40), imo: imoM ? imoM[1] : "", mmsi: mmsiM ? mmsiM[1] : "", flag };
 }
 
 function matchPortString(s) {
   const low = String(s || "").toLowerCase();
   if (!low.trim()) return null;
-
-  // 1. Морський коридор / відкрите море (якщо не ошвартовано біля причалу)
   if ((low.includes("коридор") || low.includes("траверз") || low.includes("в(м)ез") || low.includes("територіальн") || low.includes("одеської банки") || low.includes("координатами")) && !low.includes("причал №") && !low.includes("біля причалу")) {
     return { port: "Морський коридор / ВМЕЗ", region: "Морський коридор / ВМЕЗ" };
   }
-  // 2. Дунайський кластер
-  if (low.includes("ізмаїл") || low.includes("ізмф") || low.includes("ізммтп") || low.includes("дунайсудно") || low.includes("85 км") || low.includes("86 км") || low.includes("87 км") || low.includes("галактика") || low.includes("майстербуд") || low.includes("трайтон")) {
-    return { port: "МП Ізмаїл", region: "Дунай" };
-  }
+  if (low.includes("ізмаїл") || low.includes("ізмф") || low.includes("ізммтп") || low.includes("дунайсудно") || low.includes("85 км") || low.includes("86 км") || low.includes("87 км") || low.includes("галактика") || low.includes("майстербуд") || low.includes("трайтон")) return { port: "МП Ізмаїл", region: "Дунай" };
   if (low.includes("рені") || low.includes("рмтп")) return { port: "МП Рені", region: "Дунай" };
-  if (low.includes("бистре") || low.includes("усть-дунай") || low.includes("базарчук") || low.includes("вилкове") || low.includes("дунай") || low.includes("суліни")) {
-    return { port: "Усть-Дунайськ / Бистре", region: "Дунай" };
-  }
+  if (low.includes("бистре") || low.includes("усть-дунай") || low.includes("базарчук") || low.includes("вилкове") || low.includes("дунай") || low.includes("суліни")) return { port: "Усть-Дунайськ / Бистре", region: "Дунай" };
   if (low.includes("орлівка")) return { port: "ПК Орлівка", region: "Дунай" };
-
-  // 3. Велика Одеса (+ Білгород-Дністровський)
-  if (low.includes("білгород-дністр") || low.includes("бдф") || low.includes("бугаз")) {
-    return { port: "МП Білгород-Дністровський", region: "Велика Одеса" };
-  }
-  if (low.includes("чорноморськ") || low.includes("чф дп") || low.includes("чмп") || low.includes("ісрз") || low.includes("мтпч") || low.includes("рибний порт") || low.includes("чмрп") || low.includes("рисоіл") || low.includes("трансбалк") || low.includes("чономорськ") || low.includes("фрам")) {
-    return { port: "МП Чорноморськ", region: "Велика Одеса" };
-  }
-  if (low.includes("південн") || low.includes("пф дп") || low.includes("тіс") || low.includes("борів") || low.includes("опз")) {
-    return { port: "МП Південний", region: "Велика Одеса" };
-  }
-  if (low.includes("одес") || low.includes("оф дп") || low.includes("354") || low.includes("355") || low.includes("ланжерон") || low.includes("бруклін")) {
-    return { port: "МП Одеса", region: "Велика Одеса" };
-  }
-
-  // 4. Миколаїв / Ольвія / Очаків
+  if (low.includes("білгород-дністр") || low.includes("бдф") || low.includes("бугаз")) return { port: "МП Білгород-Дністровський", region: "Велика Одеса" };
+  if (low.includes("чорноморськ") || low.includes("чф дп") || low.includes("чмп") || low.includes("ісрз") || low.includes("мтпч") || low.includes("рибний порт") || low.includes("чмрп") || low.includes("рисоіл") || low.includes("трансбалк") || low.includes("чономорськ") || low.includes("фрам")) return { port: "МП Чорноморськ", region: "Велика Одеса" };
+  if (low.includes("південн") || low.includes("пф дп") || low.includes("тіс") || low.includes("борів") || low.includes("опз")) return { port: "МП Південний", region: "Велика Одеса" };
+  if (low.includes("одес") || low.includes("оф дп") || low.includes("354") || low.includes("355") || low.includes("ланжерон") || low.includes("бруклін")) return { port: "МП Одеса", region: "Велика Одеса" };
   if (low.includes("ольвія") || low.includes("кютермінал") || low.includes("євровнешторг")) return { port: "СМП Ольвія", region: "Миколаїв / Ольвія" };
-  if (low.includes("миколаїв") || low.includes("ніка-тера") || low.includes("ніка тера") || low.includes("океан") || low.includes("мф дп") || low.includes("нібулон") || low.includes("дніпро-буз") || low.includes("глинозем")) {
-    return { port: "МП Миколаїв", region: "Миколаїв / Ольвія" };
-  }
+  if (low.includes("миколаїв") || low.includes("ніка-тера") || low.includes("ніка тера") || low.includes("океан") || low.includes("мф дп") || low.includes("нібулон") || low.includes("дніпро-буз") || low.includes("глинозем")) return { port: "МП Миколаїв", region: "Миколаїв / Ольвія" };
   if (low.includes("очаків") || low.includes("кінбур")) return { port: "Очаків / Лиман", region: "Миколаїв / Ольвія" };
-
-  // 5. Херсон / Дніпро / Азов
   if (low.includes("херсон") || low.includes("хмтп")) return { port: "МП Херсон", region: "Херсон / Дніпро" };
   if (low.includes("кам") || low.includes("нікопол")) return { port: "р/п Кам'янське (Нікополь)", region: "Херсон / Дніпро" };
   if (low.includes("маріупол")) return { port: "МП Маріуполь", region: "Азов (Маріуполь / Бердянськ)" };
@@ -127,7 +132,12 @@ function parseCasualties(casualtiesRaw, damageRaw) {
 }
 
 function detectCurrentStatus(statusRaw, measuresRaw, damageRaw, statusFill) {
-  const txt = (String(statusRaw || "") + " " + String(measuresRaw || "") + " " + String(damageRaw || "")).toLowerCase();
+  let txt = (String(statusRaw || "") + " " + String(measuresRaw || "") + " " + String(damageRaw || "")).toLowerCase();
+  // Прибираємо заперечні фрази про затоплення, щоб «загроза затоплення відсутня» не давала статус «Затонуло»
+  txt = txt
+    .replace(/загроза\s+затоплення[^.\n;]{0,30}відсутн[а-яіїєґ']*/gi, " ")
+    .replace(/(?:з\s+метою|для)\s+(?:уникнення|недопущення)\s+(?:повно\w*\s+|загрози\s+)?затоплення/gi, " ");
+
   if (txt.includes("затонул") || txt.includes("у затопленому") || txt.includes("в затонулому") || txt.includes("затоплення") || txt.includes("лягло на ґрунт") || txt.includes("ліг на грунт") || txt.includes("лягло на правий борт") || txt.includes("притопленому") || txt.includes("перекинулося") || txt.includes("пп - затонув") || txt.includes("згоріло внаслідок")) return "Затонуло / На ґрунті";
   if (txt.includes("захоплене") || txt.includes("зникла з радару") || txt.includes("виведені") || txt.includes("місцезнаходження судна, на теперішній час невідоме") || txt.includes("інформація про стан та місце перебування судна - відсутня") || txt.includes("повністю виведено з ладу")) return "Захоплено / Невідомо";
   if ((txt.includes("не в морехідному") || txt.includes("аварійному стані") || txt.includes("виведено з експлуатації") || txt.includes("знищено")) && !txt.includes("вийшло з порту") && !txt.includes("вийшов з порту")) return "Аварійний стан / Без ходу";
@@ -144,11 +154,12 @@ function detectConsequences(d, m, s) {
 }
 
 function classifyFleetCategory(vRaw, cRaw, sRaw, fromColor) {
-  if (fromColor) return fromColor;
   const v = String(vRaw||"").toLowerCase(), c = String(cRaw||"").toLowerCase();
+  if (v.includes("пошуково-рятувальн") || v.includes("катамаран") || v.includes("водолазн") || v.includes("риболовец")) return "Інші";
+  if (fromColor && !(fromColor === "ТФ" && (v.includes("буксир") || v.includes("баржа") || v.includes("плавкран")))) return fromColor;
   if (v.includes("прп-")||v.includes("плавпричал")||v.includes("гтс")||v.includes("ліхтер")||v.includes("проставка")||c.includes("буфер")||c.includes("проставк")) return "ГТС / Буфер";
-  if (v.includes("буксир")||v.includes("м/б")||v.includes("лоцманськ")||v.includes("лк ")||v.includes("земснаряд")||v.includes("плавкран")||v.includes("спк-")||v.includes("плк ")||v.includes("водоналив")||v.includes("промірочн")||v.includes("пс-361")||v.includes("буран")||v.includes("еколог")) return "ДФ";
-  if (v.includes("паром")||v.includes("шаланда")||v.includes("бот ")||v.includes("риболовец")||v.includes("баржа")) return c.includes("баласт") && v.includes("баржа") ? "ГТС / Буфер" : "Інші";
+  if (v.includes("буксир")||v.includes("м/б")||v.includes("лоцманськ")||v.includes("лк ")||v.includes("земснаряд")||v.includes("плавкран")||v.includes("спк-")||v.includes("плк ")||v.includes("водоналив")||v.includes("промірочн")||v.includes("пс-361")||v.includes("буран")||v.includes("еколог")||v.includes("криголам")||v.includes("гідрографіч")) return "ДФ";
+  if (v.includes("паром")||v.includes("шаланда")||v.includes("бот ")||v.includes("баржа")) return c.includes("баласт") && v.includes("баржа") ? "ГТС / Буфер" : "Інші";
   return "ТФ";
 }
 
