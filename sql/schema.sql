@@ -81,3 +81,15 @@ create policy "Allow read/write app_meta"
   using (true) with check (true);
 
 notify pgrst, 'reload schema';
+
+create table if not exists public.app_meta (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz default now()
+);
+alter table public.app_meta enable row level security;
+drop policy if exists "Allow read/write app_meta" on public.app_meta;
+create policy "Allow read/write app_meta"
+  on public.app_meta for all to anon, authenticated
+  using (true) with check (true);
+notify pgrst, 'reload schema';
